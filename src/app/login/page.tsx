@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import React from "react";
+import axios from "axios";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,6 +13,15 @@ export default function LoginPage() {
   });
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [buttonDisabled, setButtonDisabled] = useState(true);
+
+  useEffect(() => {
+    if(form.email.length > 0 && form.password.length > 0) {
+      setButtonDisabled(false);
+    } else {
+      setButtonDisabled(true);
+    }
+  }, [form]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
@@ -24,20 +34,9 @@ export default function LoginPage() {
     setMessage("");
 
     try {
-      const response = await fetch("/user/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed");
-      }
-
+      setIsLoading(true);
+      const response = await axios.post("/user/login", form);
+      const data = response.data;
       setMessage(data.message || "Login successful");
       setTimeout(() => router.push("/"), 800);
     } catch (error) {
@@ -56,7 +55,7 @@ export default function LoginPage() {
         <h1 className="mb-6 text-center text-3xl font-semibold text-slate-800">Log in</h1>
 
         <div className="mb-4">
-          <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+          <label htmlFor="email" className="mb-2 block text-sm font-medium text-black">
             Email
           </label>
           <input
@@ -66,12 +65,12 @@ export default function LoginPage() {
             value={form.email}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none ring-0 focus:border-slate-500"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 placeholder:text-slate-400"
           />
         </div>
 
         <div className="mb-6">
-          <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
+          <label htmlFor="password" className="mb-2 block text-sm font-medium text-black">
             Password
           </label>
           <input
@@ -81,13 +80,13 @@ export default function LoginPage() {
             value={form.password}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none ring-0 focus:border-slate-500"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 placeholder:text-slate-400"
           />
         </div>
 
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || buttonDisabled}
           className="w-full rounded-lg bg-slate-900 px-4 py-2 font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isLoading ? "Logging in..." : "Log in"}

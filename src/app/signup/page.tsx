@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import React from "react";
+import axios from "axios";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -13,11 +14,21 @@ export default function SignupPage() {
   });
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [buttonDisabled, setButtonDisabled] = useState(true);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
   };
+
+  useEffect(() => {
+    if(form.username.length > 0 && form.email.length > 0 && form.password.length > 0) {
+      setButtonDisabled(false);
+    } else {
+      setButtonDisabled(true);
+    }
+  }, [form]);
+
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -25,24 +36,17 @@ export default function SignupPage() {
     setMessage("");
 
     try {
-      const response = await fetch("/user/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Signup failed");
-      }
-
+      const response = await axios.post("/user/signup", form);
+      const data = response.data;
       setMessage(data.message || "Account created successfully");
       setTimeout(() => router.push("/login"), 800);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Signup failed");
+      const errorMessage = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+          ? error.message
+          : "Signup failed";
+      setMessage(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -67,7 +71,7 @@ export default function SignupPage() {
             value={form.username}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none ring-0 focus:border-slate-500"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:border-slate-500"
           />
         </div>
 
@@ -82,7 +86,7 @@ export default function SignupPage() {
             value={form.email}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none ring-0 focus:border-slate-500"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:border-slate-500"
           />
         </div>
 
@@ -98,7 +102,7 @@ export default function SignupPage() {
             onChange={handleChange}
             required
             minLength={6}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none ring-0 focus:border-slate-500"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:border-slate-500"
           />
         </div>
 
